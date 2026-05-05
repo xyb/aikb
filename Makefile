@@ -36,6 +36,12 @@ FW_VERSION  := v$(PKG_VERSION)+$(GIT_SHA)$(GIT_DIRTY)
 BUILD_DATE  := $(shell git -C $(CURDIR) log -1 --format=%cI 2>/dev/null || date -u '+%Y-%m-%dT%H:%MZ')
 VERSION_FLAGS := "-DFW_VERSION=\"$(FW_VERSION)\"" "-DFW_BUILD_DATE=\"$(BUILD_DATE)\""
 
+# arduino-cli's M5Stack core lives in different paths on Linux vs macOS;
+# pick the first boot_app0.bin we find under either.
+BOOT_APP0   := $(shell ls $(HOME)/.arduino15/packages/m5stack/hardware/esp32/*/tools/partitions/boot_app0.bin 2>/dev/null \
+                       $(HOME)/Library/Arduino15/packages/m5stack/hardware/esp32/*/tools/partitions/boot_app0.bin 2>/dev/null \
+                       | head -1)
+
 # esptool's bundled pyserial crashes on macOS when a USB device has
 # non-UTF8 characters in its IOKit name.  scripts/esptool-utf8-safe.py
 # monkey-patches IORegistryEntryGetName to decode with errors='replace';
@@ -91,7 +97,7 @@ upload-c:
 	       write-flash \
 	       0x1000  $(BUILD_DIR_C)/$(SKETCH).bootloader.bin \
 	       0x8000  $(BUILD_DIR_C)/$(SKETCH).partitions.bin \
-	       0xe000  $(HOME)/.arduino15/packages/m5stack/hardware/esp32/*/tools/partitions/boot_app0.bin \
+	       0xe000  $(BOOT_APP0) \
 	       0x10000 $(BUILD_DIR_C)/$(SKETCH).bin); }
 
 upload-cp:
@@ -102,7 +108,7 @@ upload-cp:
 	       write-flash \
 	       0x1000  $(BUILD_DIR_CP)/$(SKETCH).bootloader.bin \
 	       0x8000  $(BUILD_DIR_CP)/$(SKETCH).partitions.bin \
-	       0xe000  $(HOME)/.arduino15/packages/m5stack/hardware/esp32/*/tools/partitions/boot_app0.bin \
+	       0xe000  $(BOOT_APP0) \
 	       0x10000 $(BUILD_DIR_CP)/$(SKETCH).bin); }
 
 upload-card:
